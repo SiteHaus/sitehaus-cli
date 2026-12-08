@@ -1,6 +1,7 @@
 use crate::config::{ServerType, get_server, read_config, resolve_server};
 use crate::ssh::ssh_capture;
 use crate::theme;
+use crate::validate::{sh_quote, sql_literal, validate_slug};
 use anyhow::{Context, Result};
 use clap::Subcommand;
 use owo_colors::OwoColorize;
@@ -25,6 +26,7 @@ pub fn run(cmd: &StoreCommand, server_override: Option<&str>) -> Result<()> {
             slug,
             platform_server,
         } => {
+            validate_slug("store slug", slug)?;
             let config = read_config()?;
             let (ecom_name, ecom_server) = resolve_server(&config, server_override)?;
 
@@ -54,7 +56,10 @@ pub fn run(cmd: &StoreCommand, server_override: Option<&str>) -> Result<()> {
 
             let store_row = psql_capture(
                 ecom_server,
-                &format!("SELECT id, client_id, domain, name FROM stores WHERE slug = '{slug}'"),
+                &format!(
+                    "SELECT id, client_id, domain, name FROM stores WHERE slug = {}",
+                    sql_literal(slug)
+                ),
             )?;
 
             if store_row.trim().is_empty() {
@@ -106,7 +111,10 @@ pub fn run(cmd: &StoreCommand, server_override: Option<&str>) -> Result<()> {
 
             let client_row = psql_capture(
                 platform,
-                &format!("SELECT id, key FROM clients WHERE id = '{store_client_id}'"),
+                &format!(
+                    "SELECT id, key FROM clients WHERE id = {}",
+                    sql_literal(store_client_id)
+                ),
             )?;
 
             if client_row.trim().is_empty() {
@@ -145,13 +153,14 @@ pub fn run(cmd: &StoreCommand, server_override: Option<&str>) -> Result<()> {
             // wget is available in the gateway container (used by healthcheck).
             // -S prints response headers to stderr; we capture both streams and parse the status.
             let curl_cmd = format!(
-                "docker exec sitehaus-commerce-gateway-1 sh -c \
+                "docker exec -e SLUG={slug_q} sitehaus-commerce-gateway-1 sh -c \
                  'RESP=$(wget -q -S -O /tmp/sh-store-check.json \
-                   --header=\"X-Store-Slug: {slug}\" \
+                   --header=\"X-Store-Slug: $SLUG\" \
                    http://localhost:7020/v1/catalog/products 2>&1); \
                  STATUS=$(echo \"$RESP\" | grep \"HTTP/\" | tail -1 | awk \"{{print \\$2}}\"); \
                  BODY=$(cat /tmp/sh-store-check.json 2>/dev/null); \
-                 echo \"${{STATUS:-000}} $BODY\"'"
+                 echo \"${{STATUS:-000}} $BODY\"'",
+                slug_q = sh_quote(slug)
             );
 
             let result = ssh_capture(ecom_server, &curl_cmd)?;

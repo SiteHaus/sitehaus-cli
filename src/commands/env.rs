@@ -223,17 +223,22 @@ fn fetch_env(
     Ok(map)
 }
 
-fn mask(key: &str, value: &str) -> String {
-    const SECRET_KEYS: &[&str] = &[
+fn is_secret_key(key: &str) -> bool {
+    const MARKERS: &[&str] = &[
+        "SECRET",
+        "KEY",
+        "TOKEN",
+        "PASSWORD",
+        "PASS",
+        "PRIVATE",
         "DATABASE_URL",
-        "JWT_SECRET",
-        "SESSION_SECRET",
-        "STRIPE_SECRET_KEY",
-        "STRIPE_WEBHOOK_SECRET",
-        "R2_SECRET_ACCESS_KEY",
-        "RESEND_API_KEY",
     ];
-    if SECRET_KEYS.contains(&key) {
+    let upper = key.to_ascii_uppercase();
+    MARKERS.iter().any(|m| upper.contains(m))
+}
+
+fn mask(key: &str, value: &str) -> String {
+    if is_secret_key(key) {
         let visible = value.chars().take(4).collect::<String>();
         format!("{visible}{}", "*".repeat(8))
     } else {
@@ -334,9 +339,7 @@ fn run_set(pair: &str, server_override: Option<&str>) -> Result<()> {
     let key   = key.trim();
     let value = value.trim();
 
-    if key.is_empty() {
-        anyhow::bail!("key cannot be empty");
-    }
+    crate::validate::validate_env_key(key)?;
 
     let config = read_config()?;
     let (name, server) = resolve_server(&config, server_override)?;
@@ -365,6 +368,8 @@ fn run_set(pair: &str, server_override: Option<&str>) -> Result<()> {
              FILE='{path}' && \
              mkdir -p \"$(dirname \"$FILE\")\" && \
              touch \"$FILE\" && \
+             umask 077 && \
+             cp -p \"$FILE\" \"${{FILE}}.tmp\" && \
              {{ grep -v \"^${{_K}}=\" \"$FILE\" > \"${{FILE}}.tmp\" 2>/dev/null || true; }} && \
              mv \"${{FILE}}.tmp\" \"$FILE\" && \
              printf '%s=%s\\n' \"$_K\" \"$_V\" >> \"$FILE\"",
@@ -417,6 +422,16 @@ pub fn run(cmd: &EnvCommand, server_override: Option<&str>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mask_covers_secret_like_names() {
+        for k in ["IAM_CLIENT_KEY", "R2_ACCESS_KEY_ID", "REDIS_PASSWORD", "GH_TOKEN", "DB_PASS", "PRIVATE_X", "DATABASE_URL", "JWT_SECRET"] {
+            assert!(is_secret_key(k), "{k}");
+            assert!(mask(k, "abcdefghij").ends_with("********"), "{k}");
+        }
+        assert!(!is_secret_key("NODE_ENV"));
+        assert_eq!(mask("NODE_ENV", "production"), "production");
+    }
 
     #[test]
     fn platform_email_keys_target_both_api_and_lighthaus_api() {

@@ -49,9 +49,32 @@ pub fn read_config() -> Result<CliConfig> {
 
 pub fn write_config(config: &CliConfig) -> Result<()> {
     let path = config_path();
-    fs::create_dir_all(path.parent().unwrap())?;
+    let dir = path.parent().unwrap();
+    fs::create_dir_all(dir)?;
     let contents = serde_yaml::to_string(config)?;
-    fs::write(&path, contents)?;
+    write_private(&path, dir, &contents)
+}
+
+#[cfg(unix)]
+fn write_private(path: &std::path::Path, dir: &std::path::Path, contents: &str) -> Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o700));
+    let mut f = fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .mode(0o600)
+        .open(path)?;
+    // Tighten a pre-existing file that was created with looser permissions.
+    f.set_permissions(fs::Permissions::from_mode(0o600))?;
+    f.write_all(contents.as_bytes())?;
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn write_private(path: &std::path::Path, _dir: &std::path::Path, contents: &str) -> Result<()> {
+    fs::write(path, contents)?;
     Ok(())
 }
 

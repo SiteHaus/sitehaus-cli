@@ -3,6 +3,7 @@ mod config;
 mod confirm;
 mod ssh;
 mod theme;
+mod validate;
 
 use anyhow::Result;
 use clap::builder::styling::{AnsiColor, Color, Effects, RgbColor, Style, Styles};

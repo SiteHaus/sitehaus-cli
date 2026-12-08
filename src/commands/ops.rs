@@ -58,6 +58,13 @@ fn platform_deploy_command(is_prod: bool) -> String {
     )
 }
 
+const ECOM_SERVICES: &[&str] = &[
+    "gateway", "commerce", "payments", "worker", "caddy", "postgres", "redis",
+];
+const PLATFORM_SERVICES: &[&str] = &[
+    "api", "web", "dashboard", "iam", "commerce", "caddy", "postgres", "redis",
+];
+
 pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
     let config = read_config()?;
     let (name, server) = resolve_server(&config, server_override)?;
@@ -133,6 +140,16 @@ pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
                 ServerType::Platform => ("docker-compose.staging.yml", "/srv/sitehaus"),
             };
 
+            let valid: &[&str] = match server.server_type {
+                ServerType::Ecom => ECOM_SERVICES,
+                ServerType::Platform => PLATFORM_SERVICES,
+            };
+            for svc in services {
+                if !valid.contains(&svc.as_str()) {
+                    anyhow::bail!("unknown service \"{svc}\". Valid services: {}", valid.join(", "));
+                }
+            }
+
             let remote_cmd = if services.is_empty() {
                 format!("cd {repo} && docker compose -f {compose_file} restart")
             } else {
@@ -156,6 +173,11 @@ pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
                     to_restart.extend(matched.iter().map(|s| s.to_string()));
                 }
 
+                for n in &to_restart {
+                    if !n.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.')) {
+                        anyhow::bail!("refusing container with unexpected name \"{n}\"");
+                    }
+                }
                 format!("docker restart {}", to_restart.join(" "))
             };
 
