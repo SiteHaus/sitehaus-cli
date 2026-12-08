@@ -37,32 +37,142 @@ fn rules_for(server_type: &ServerType) -> Vec<EnvRule> {
     match server_type {
         ServerType::Ecom => vec![
             // ── Gateway ──────────────────────────────────────────────────────
-            EnvRule { key: "DATABASE_URL",          required: true,  container: GW,  check: Some(check_no_localhost) },
-            EnvRule { key: "REDIS_URL",             required: true,  container: GW,  check: Some(check_no_localhost) },
-            EnvRule { key: "IAM_URL",               required: true,  container: GW,  check: Some(check_no_localhost) },
-            EnvRule { key: "IAM_CLIENT_KEY",        required: true,  container: GW,  check: None },
-            EnvRule { key: "SESSION_SECRET",        required: true,  container: GW,  check: Some(check_secret_length) },
-            EnvRule { key: "PORT",                  required: false, container: GW,  check: None },
+            EnvRule {
+                key: "DATABASE_URL",
+                required: true,
+                container: GW,
+                check: Some(check_no_localhost),
+            },
+            EnvRule {
+                key: "REDIS_URL",
+                required: true,
+                container: GW,
+                check: Some(check_no_localhost),
+            },
+            EnvRule {
+                key: "IAM_URL",
+                required: true,
+                container: GW,
+                check: Some(check_no_localhost),
+            },
+            EnvRule {
+                key: "IAM_CLIENT_KEY",
+                required: true,
+                container: GW,
+                check: None,
+            },
+            EnvRule {
+                key: "SESSION_SECRET",
+                required: true,
+                container: GW,
+                check: Some(check_secret_length),
+            },
+            EnvRule {
+                key: "PORT",
+                required: false,
+                container: GW,
+                check: None,
+            },
             // ── Payments ─────────────────────────────────────────────────────
-            EnvRule { key: "STRIPE_SECRET_KEY",     required: false, container: PAY, check: Some(check_stripe_key) },
-            EnvRule { key: "STRIPE_WEBHOOK_SECRET", required: false, container: PAY, check: None },
+            EnvRule {
+                key: "STRIPE_SECRET_KEY",
+                required: false,
+                container: PAY,
+                check: Some(check_stripe_key),
+            },
+            EnvRule {
+                key: "STRIPE_WEBHOOK_SECRET",
+                required: false,
+                container: PAY,
+                check: None,
+            },
             // ── Commerce ─────────────────────────────────────────────────────
-            EnvRule { key: "R2_ACCESS_KEY_ID",      required: false, container: COM, check: None },
-            EnvRule { key: "R2_SECRET_ACCESS_KEY",  required: false, container: COM, check: None },
-            EnvRule { key: "R2_BUCKET_NAME",        required: false, container: COM, check: None },
-            EnvRule { key: "R2_CDN_URL",            required: false, container: COM, check: None },
-            EnvRule { key: "EMAIL_FROM",            required: true,  container: COM, check: None },
-            EnvRule { key: "EMAIL_DEV_REDIRECT",    required: false, container: COM, check: Some(check_dev_redirect_in_prod) },
-            EnvRule { key: "CORS_ENFORCE",          required: true,  container: GW,  check: Some(check_cors_enforce) },
+            EnvRule {
+                key: "R2_ACCESS_KEY_ID",
+                required: false,
+                container: COM,
+                check: None,
+            },
+            EnvRule {
+                key: "R2_SECRET_ACCESS_KEY",
+                required: false,
+                container: COM,
+                check: None,
+            },
+            EnvRule {
+                key: "R2_BUCKET_NAME",
+                required: false,
+                container: COM,
+                check: None,
+            },
+            EnvRule {
+                key: "R2_CDN_URL",
+                required: false,
+                container: COM,
+                check: None,
+            },
+            EnvRule {
+                key: "EMAIL_FROM",
+                required: true,
+                container: COM,
+                check: None,
+            },
+            EnvRule {
+                key: "EMAIL_DEV_REDIRECT",
+                required: false,
+                container: COM,
+                check: Some(check_dev_redirect_in_prod),
+            },
+            EnvRule {
+                key: "CORS_ENFORCE",
+                required: true,
+                container: GW,
+                check: Some(check_cors_enforce),
+            },
         ],
         ServerType::Platform => vec![
-            EnvRule { key: "DATABASE_URL",    required: true,  container: "sitehaus-api-1", check: Some(check_no_localhost) },
-            EnvRule { key: "JWT_SECRET",      required: true,  container: "sitehaus-api-1", check: Some(check_secret_length) },
-            EnvRule { key: "ACCESS_TTL_SEC",  required: true,  container: "sitehaus-api-1", check: None },
-            EnvRule { key: "REFRESH_TTL_SEC", required: true,  container: "sitehaus-api-1", check: None },
-            EnvRule { key: "RESEND_API_KEY",  required: false, container: "sitehaus-api-1", check: None },
-            EnvRule { key: "COOKIE_DOMAIN",   required: false, container: "sitehaus-api-1", check: Some(check_no_localhost) },
-            EnvRule { key: "COOKIE_SAME_SITE",required: false, container: "sitehaus-api-1", check: None },
+            EnvRule {
+                key: "DATABASE_URL",
+                required: true,
+                container: "sitehaus-api-1",
+                check: Some(check_no_localhost),
+            },
+            EnvRule {
+                key: "JWT_SECRET",
+                required: true,
+                container: "sitehaus-api-1",
+                check: Some(check_secret_length),
+            },
+            EnvRule {
+                key: "ACCESS_TTL_SEC",
+                required: true,
+                container: "sitehaus-api-1",
+                check: None,
+            },
+            EnvRule {
+                key: "REFRESH_TTL_SEC",
+                required: true,
+                container: "sitehaus-api-1",
+                check: None,
+            },
+            EnvRule {
+                key: "RESEND_API_KEY",
+                required: false,
+                container: "sitehaus-api-1",
+                check: None,
+            },
+            EnvRule {
+                key: "COOKIE_DOMAIN",
+                required: false,
+                container: "sitehaus-api-1",
+                check: Some(check_no_localhost),
+            },
+            EnvRule {
+                key: "COOKIE_SAME_SITE",
+                required: false,
+                container: "sitehaus-api-1",
+                check: None,
+            },
         ],
     }
 }
@@ -72,6 +182,7 @@ fn rules_for(server_type: &ServerType) -> Vec<EnvRule> {
 struct ServiceTarget {
     label: &'static str,
     env_file: &'static str,
+    #[allow(dead_code)] // documents the target container; restarts go through compose
     container: &'static str,
     compose_file: &'static str,
 }
@@ -82,7 +193,7 @@ struct ServiceTarget {
 // line in each file hardcodes its own tag (:staging / :latest) directly, no
 // ${IMAGE_TAG} substitution involved, so there's no env-var trick to get
 // wrong: picking the right file is the whole story.
-const ECOM_COMPOSE_PROD:    &str = "/srv/sitehaus-commerce/docker-compose.prod.yml";
+const ECOM_COMPOSE_PROD: &str = "/srv/sitehaus-commerce/docker-compose.prod.yml";
 const ECOM_COMPOSE_STAGING: &str = "/srv/sitehaus-commerce/docker-compose.staging.yml";
 
 // sitehaus, unlike sitehaus-commerce, deploys TWO DIFFERENT compose files —
@@ -94,13 +205,17 @@ const ECOM_COMPOSE_STAGING: &str = "/srv/sitehaus-commerce/docker-compose.stagin
 // box makes `docker compose up -d <anything>` try to parse prod's full
 // service list — including that env_file prod expects but staging never
 // created — and fail before the target service even restarts.
-const PLATFORM_COMPOSE_PROD:    &str = "/srv/sitehaus/docker-compose.prod.yml";
+const PLATFORM_COMPOSE_PROD: &str = "/srv/sitehaus/docker-compose.prod.yml";
 const PLATFORM_COMPOSE_STAGING: &str = "/srv/sitehaus/docker-compose.staging.yml";
 
-fn targets_for_key<'a>(key: &str, server_type: &ServerType, is_prod: bool) -> Vec<ServiceTarget> {
+fn targets_for_key(key: &str, server_type: &ServerType, is_prod: bool) -> Vec<ServiceTarget> {
     match server_type {
         ServerType::Ecom => {
-            let compose_file = if is_prod { ECOM_COMPOSE_PROD } else { ECOM_COMPOSE_STAGING };
+            let compose_file = if is_prod {
+                ECOM_COMPOSE_PROD
+            } else {
+                ECOM_COMPOSE_STAGING
+            };
             match key {
             "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET"
             // payments calls apps/api (API_URL) with a shared secret
@@ -141,21 +256,38 @@ fn targets_for_key<'a>(key: &str, server_type: &ServerType, is_prod: bool) -> Ve
             }
         }
         ServerType::Platform => {
-            let compose_file = if is_prod { PLATFORM_COMPOSE_PROD } else { PLATFORM_COMPOSE_STAGING };
+            let compose_file = if is_prod {
+                PLATFORM_COMPOSE_PROD
+            } else {
+                PLATFORM_COMPOSE_STAGING
+            };
             match key {
                 // Consumed independently by both apps/api's EmailService and
                 // apps/lighthaus-api's DispatcherService — each reads its own
                 // env file, so both need the write.
-                "EMAIL_DEV_REDIRECT" | "EMAIL_ENABLED" | "RESEND_API_KEY"
-                | "EMAIL_FROM" | "OPS_RECIPIENTS" => vec![
-                    ServiceTarget { label: "api", env_file: "/srv/sitehaus/apps/api/.env", container: "sitehaus-api-1", compose_file },
-                    ServiceTarget { label: "lighthaus-api", env_file: "/srv/sitehaus/apps/lighthaus-api/.env", container: "sitehaus-lighthaus-api-1", compose_file },
+                "EMAIL_DEV_REDIRECT" | "EMAIL_ENABLED" | "RESEND_API_KEY" | "EMAIL_FROM"
+                | "OPS_RECIPIENTS" => vec![
+                    ServiceTarget {
+                        label: "api",
+                        env_file: "/srv/sitehaus/apps/api/.env",
+                        container: "sitehaus-api-1",
+                        compose_file,
+                    },
+                    ServiceTarget {
+                        label: "lighthaus-api",
+                        env_file: "/srv/sitehaus/apps/lighthaus-api/.env",
+                        container: "sitehaus-lighthaus-api-1",
+                        compose_file,
+                    },
                 ],
                 // Everything else (JWT_SECRET, ACCESS_TTL_SEC, DATABASE_URL,
                 // COOKIE_DOMAIN, …) is api-only, matching rules_for's manifest.
-                _ => vec![
-                    ServiceTarget { label: "api", env_file: "/srv/sitehaus/apps/api/.env", container: "sitehaus-api-1", compose_file },
-                ],
+                _ => vec![ServiceTarget {
+                    label: "api",
+                    env_file: "/srv/sitehaus/apps/api/.env",
+                    container: "sitehaus-api-1",
+                    compose_file,
+                }],
             }
         }
     }
@@ -177,7 +309,10 @@ fn check_no_localhost(value: &str, _is_prod: bool) -> Option<String> {
 
 fn check_secret_length(value: &str, _is_prod: bool) -> Option<String> {
     if value.len() < 32 {
-        Some(format!("only {} chars — minimum 32 recommended", value.len()))
+        Some(format!(
+            "only {} chars — minimum 32 recommended",
+            value.len()
+        ))
     } else {
         None
     }
@@ -185,7 +320,10 @@ fn check_secret_length(value: &str, _is_prod: bool) -> Option<String> {
 
 fn check_dev_redirect_in_prod(_value: &str, is_prod: bool) -> Option<String> {
     if is_prod {
-        Some("set on a production server — all emails will be redirected away from real recipients".to_string())
+        Some(
+            "set on a production server — all emails will be redirected away from real recipients"
+                .to_string(),
+        )
     } else {
         None
     }
@@ -265,9 +403,16 @@ fn run_check(server_override: Option<&str>) -> Result<()> {
     // Collect unique containers and fetch each once
     let unique_containers: Vec<&str> = {
         let mut seen = std::collections::HashSet::new();
-        rules.iter().filter_map(|r| {
-            if seen.insert(r.container) { Some(r.container) } else { None }
-        }).collect()
+        rules
+            .iter()
+            .filter_map(|r| {
+                if seen.insert(r.container) {
+                    Some(r.container)
+                } else {
+                    None
+                }
+            })
+            .collect()
     };
 
     let mut envs: HashMap<&str, HashMap<String, String>> = HashMap::new();
@@ -276,13 +421,13 @@ fn run_check(server_override: Option<&str>) -> Result<()> {
         envs.insert(container, env);
     }
 
-    let tick  = "✓".green().bold().to_string();
+    let tick = "✓".green().bold().to_string();
     let cross = "✗".red().bold().to_string();
-    let warn  = "⚠".yellow().bold().to_string();
+    let warn = "⚠".yellow().bold().to_string();
 
-    let mut missing  = 0usize;
+    let mut missing = 0usize;
     let mut warnings = 0usize;
-    let empty_map    = HashMap::new();
+    let empty_map = HashMap::new();
 
     for rule in &rules {
         let env = envs.get(rule.container).unwrap_or(&empty_map);
@@ -292,18 +437,27 @@ fn run_check(server_override: Option<&str>) -> Result<()> {
                     println!("  {cross}  {:<28} {}", rule.key, "missing".red());
                     missing += 1;
                 } else {
-                    println!("  {}  {:<28} {}", "–".dimmed(), rule.key, "not set (optional)".dimmed());
+                    println!(
+                        "  {}  {:<28} {}",
+                        "–".dimmed(),
+                        rule.key,
+                        "not set (optional)".dimmed()
+                    );
                 }
             }
             Some(value) => {
-                if let Some(check_fn) = rule.check {
-                    if let Some(msg) = check_fn(value, is_prod) {
-                        println!("  {warn}  {:<28} {}", rule.key, msg.yellow());
-                        warnings += 1;
-                        continue;
-                    }
+                if let Some(check_fn) = rule.check
+                    && let Some(msg) = check_fn(value, is_prod)
+                {
+                    println!("  {warn}  {:<28} {}", rule.key, msg.yellow());
+                    warnings += 1;
+                    continue;
                 }
-                println!("  {tick}  {:<28} {}", rule.key, mask(rule.key, value).dimmed());
+                println!(
+                    "  {tick}  {:<28} {}",
+                    rule.key,
+                    mask(rule.key, value).dimmed()
+                );
             }
         }
     }
@@ -336,7 +490,7 @@ fn run_set(pair: &str, server_override: Option<&str>) -> Result<()> {
         .split_once('=')
         .ok_or_else(|| anyhow::anyhow!("expected KEY=VALUE format, e.g. SESSION_SECRET=abc123"))?;
 
-    let key   = key.trim();
+    let key = key.trim();
     let value = value.trim();
 
     crate::validate::validate_env_key(key)?;
@@ -360,7 +514,11 @@ fn run_set(pair: &str, server_override: Option<&str>) -> Result<()> {
     let mut restart_failures: Vec<&str> = Vec::new();
 
     for target in &targets {
-        println!("\n  {} Writing to {}", "→".dimmed(), target.env_file.dimmed());
+        println!(
+            "\n  {} Writing to {}",
+            "→".dimmed(),
+            target.env_file.dimmed()
+        );
 
         // Update-or-append: strip any existing entry then append the new one
         let write_cmd = format!(
@@ -378,14 +536,16 @@ fn run_set(pair: &str, server_override: Option<&str>) -> Result<()> {
 
         let code = ssh_exec(server, &write_cmd);
         if code != 0 {
-            anyhow::bail!("failed to write {} to {} on \"{}\"", key, target.env_file, name);
+            anyhow::bail!(
+                "failed to write {} to {} on \"{}\"",
+                key,
+                target.env_file,
+                name
+            );
         }
 
         println!("  {} Restarting {}...", "→".dimmed(), target.label.dimmed());
-        let restart_code = ssh_exec(
-            server,
-            &restart_command(target.compose_file, target.label),
-        );
+        let restart_code = ssh_exec(server, &restart_command(target.compose_file, target.label));
         if restart_code != 0 {
             theme::error(&format!(
                 "restart of \"{}\" failed (exit {restart_code}) — the value is written to {}, \
@@ -403,7 +563,11 @@ fn run_set(pair: &str, server_override: Option<&str>) -> Result<()> {
         theme::error(&format!(
             "{} written on \"{}\", but {} did not restart — value is not live yet. \
              Investigate and restart manually: sitehaus restart {} --server {}",
-            theme::yellow(key), name, restart_failures.join(", "), restart_failures.join(" "), name,
+            theme::yellow(key),
+            name,
+            restart_failures.join(", "),
+            restart_failures.join(" "),
+            name,
         ));
     }
     println!();
@@ -425,7 +589,16 @@ mod tests {
 
     #[test]
     fn mask_covers_secret_like_names() {
-        for k in ["IAM_CLIENT_KEY", "R2_ACCESS_KEY_ID", "REDIS_PASSWORD", "GH_TOKEN", "DB_PASS", "PRIVATE_X", "DATABASE_URL", "JWT_SECRET"] {
+        for k in [
+            "IAM_CLIENT_KEY",
+            "R2_ACCESS_KEY_ID",
+            "REDIS_PASSWORD",
+            "GH_TOKEN",
+            "DB_PASS",
+            "PRIVATE_X",
+            "DATABASE_URL",
+            "JWT_SECRET",
+        ] {
             assert!(is_secret_key(k), "{k}");
             assert!(mask(k, "abcdefghij").ends_with("********"), "{k}");
         }
@@ -435,7 +608,13 @@ mod tests {
 
     #[test]
     fn platform_email_keys_target_both_api_and_lighthaus_api() {
-        for key in ["EMAIL_DEV_REDIRECT", "EMAIL_ENABLED", "RESEND_API_KEY", "EMAIL_FROM", "OPS_RECIPIENTS"] {
+        for key in [
+            "EMAIL_DEV_REDIRECT",
+            "EMAIL_ENABLED",
+            "RESEND_API_KEY",
+            "EMAIL_FROM",
+            "OPS_RECIPIENTS",
+        ] {
             let targets = targets_for_key(key, &ServerType::Platform, true);
             let labels: Vec<&str> = targets.iter().map(|t| t.label).collect();
             assert_eq!(labels, vec!["api", "lighthaus-api"], "key {key} on prod");
@@ -466,10 +645,16 @@ mod tests {
     #[test]
     fn platform_compose_file_is_environment_specific() {
         let prod = targets_for_key("JWT_SECRET", &ServerType::Platform, true);
-        assert_eq!(prod[0].compose_file, "/srv/sitehaus/docker-compose.prod.yml");
+        assert_eq!(
+            prod[0].compose_file,
+            "/srv/sitehaus/docker-compose.prod.yml"
+        );
 
         let staging = targets_for_key("JWT_SECRET", &ServerType::Platform, false);
-        assert_eq!(staging[0].compose_file, "/srv/sitehaus/docker-compose.staging.yml");
+        assert_eq!(
+            staging[0].compose_file,
+            "/srv/sitehaus/docker-compose.staging.yml"
+        );
 
         // The two must actually differ — this is the regression the bug shipped as:
         // both branches silently resolving to the same hardcoded file.

@@ -25,7 +25,9 @@ pub fn is_slug(s: &str) -> bool {
 
 pub fn validate_slug(what: &str, s: &str) -> Result<()> {
     if !is_slug(s) {
-        bail!("invalid {what} \"{s}\" — expected lowercase letters, digits and hyphens (max 63 chars)");
+        bail!(
+            "invalid {what} \"{s}\" — expected lowercase letters, digits and hyphens (max 63 chars)"
+        );
     }
     Ok(())
 }
@@ -80,7 +82,16 @@ mod tests {
         assert!(is_slug("onehealthclinics"));
         assert!(is_slug("one-health-1"));
         assert!(is_slug("3f2b8c1e-aaaa-4bbb-8ccc-0123456789ab"));
-        for bad in ["", "-x", "X", "a b", "x'; id; echo '", "a$(id)", "a;b", &"a".repeat(64)] {
+        for bad in [
+            "",
+            "-x",
+            "X",
+            "a b",
+            "x'; id; echo '",
+            "a$(id)",
+            "a;b",
+            &"a".repeat(64),
+        ] {
             assert!(!is_slug(bad), "{bad}");
         }
     }
@@ -89,7 +100,16 @@ mod tests {
     fn domain_validation() {
         assert!(validate_domain("onehealthclinics.com").is_ok());
         assert!(validate_domain("shop.a-b.example.co").is_ok());
-        for bad in ["", "x.com;id", "$(id).com", "a..b", "-a.com", "a.com-", "a b.com", "a.com\n"] {
+        for bad in [
+            "",
+            "x.com;id",
+            "$(id).com",
+            "a..b",
+            "-a.com",
+            "a.com-",
+            "a b.com",
+            "a.com\n",
+        ] {
             assert!(validate_domain(bad).is_err(), "{bad}");
         }
     }
