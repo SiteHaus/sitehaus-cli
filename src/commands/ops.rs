@@ -62,7 +62,8 @@ const ECOM_SERVICES: &[&str] = &[
     "gateway", "commerce", "payments", "worker", "caddy", "postgres", "redis",
 ];
 const PLATFORM_SERVICES: &[&str] = &[
-    "api", "web", "dashboard", "iam", "commerce", "caddy", "postgres", "redis",
+    "api", "web", "dashboard", "iam", "commerce", "lighthaus", "lighthaus-api", "caddy",
+    "postgres", "redis",
 ];
 
 pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
