@@ -2,6 +2,9 @@ use crate::config::{ServerConfig, ServerType, get_server, read_config, resolve_s
 use crate::confirm::{confirm, confirm_prod, is_prod};
 use crate::ssh::{ssh_capture, ssh_exec};
 use crate::theme;
+use crate::validate::{
+    sh_quote, sql_literal, validate_domain, validate_slug, validate_stripe_account,
+};
 use anyhow::{Context, Result};
 use clap::Subcommand;
 use std::process::Command;
@@ -194,6 +197,13 @@ pub fn run(cmd: &DbCommand, server_override: Option<&str>) -> Result<()> {
                 ServerType::Ecom => {}
             }
 
+            validate_slug("client", client)?;
+            validate_domain(domain)?;
+            validate_slug("client key", client_key)?;
+            if let Some(acct) = stripe_account.as_deref() {
+                validate_stripe_account(acct)?;
+            }
+
             let script = match client.as_str() {
                 "onehealth" => "provision-onehealth.ts",
                 "camo" => "provision-camo.ts",
@@ -212,9 +222,13 @@ pub fn run(cmd: &DbCommand, server_override: Option<&str>) -> Result<()> {
             );
             let client_id = psql_capture(
                 platform,
-                &format!("SELECT id FROM clients WHERE key = '{client_key}'"),
+                &format!(
+                    "SELECT id FROM clients WHERE key = {}",
+                    sql_literal(client_key)
+                ),
             )?;
             let client_id = client_id.trim().to_string();
+            validate_slug("client id returned by IAM", &client_id)?;
             if client_id.is_empty() {
                 anyhow::bail!(
                     "no client found with key \"{client_key}\" on {platform_server} — \
@@ -241,7 +255,7 @@ pub fn run(cmd: &DbCommand, server_override: Option<&str>) -> Result<()> {
             );
 
             let stripe_env = match stripe_account.as_deref() {
-                Some(acct) => format!("-e PROVISION_STRIPE_ACCOUNT={acct}"),
+                Some(acct) => format!("-e PROVISION_STRIPE_ACCOUNT={}", sh_quote(acct)),
                 None => String::new(),
             };
 
@@ -251,13 +265,15 @@ pub fn run(cmd: &DbCommand, server_override: Option<&str>) -> Result<()> {
                  docker run --rm \
                    --network container:{app} \
                    -e DATABASE_URL=\"$DB_URL\" \
-                   -e PROVISION_DOMAIN={domain} \
-                   -e PROVISION_CLIENT_ID={client_id} \
+                   -e PROVISION_DOMAIN={domain_q} \
+                   -e PROVISION_CLIENT_ID={client_id_q} \
                    {stripe_env} \
                    -v /srv/sitehaus-commerce:/app \
                    -w /app \
                    node:22-alpine \
-                   sh -c 'cd /tmp && npm install --no-save pg tsx && npx tsx /app/scripts/{script}'"
+                   sh -c 'cd /tmp && npm install --no-save pg tsx && npx tsx /app/scripts/{script}'",
+                domain_q = sh_quote(domain),
+                client_id_q = sh_quote(&client_id),
             );
             let code = ssh_exec(server, &cmd);
             std::process::exit(code);

@@ -2,10 +2,6 @@ use crate::config::{ServerConfig, ServerType, read_config, write_config};
 use crate::theme;
 use anyhow::Result;
 use clap::Subcommand;
-use tabled::{
-    Table, Tabled,
-    settings::{Alignment, Modify, Style, object::Columns},
-};
 
 #[derive(Subcommand)]
 pub enum ServerCommand {

@@ -34,7 +34,11 @@ pub enum OpsCommand {
 // Each file hardcodes its own image tags, so picking the right file is the
 // whole story; no IMAGE_TAG env var to remember.
 fn ecom_deploy_command(is_prod: bool) -> String {
-    let compose_file = if is_prod { "docker-compose.prod.yml" } else { "docker-compose.staging.yml" };
+    let compose_file = if is_prod {
+        "docker-compose.prod.yml"
+    } else {
+        "docker-compose.staging.yml"
+    };
     format!(
         "cd /srv/sitehaus-commerce && \
          docker compose -f {compose_file} pull && \
@@ -48,7 +52,11 @@ fn ecom_deploy_command(is_prod: bool) -> String {
 // `sitehaus deploy --server sitehaus-prod` would deploy staging's compose
 // file (different image tags, different topology) onto prod's containers.
 fn platform_deploy_command(is_prod: bool) -> String {
-    let compose_file = if is_prod { "docker-compose.prod.yml" } else { "docker-compose.staging.yml" };
+    let compose_file = if is_prod {
+        "docker-compose.prod.yml"
+    } else {
+        "docker-compose.staging.yml"
+    };
     format!(
         "cd /srv/sitehaus && \
          git pull origin main && \
@@ -57,6 +65,22 @@ fn platform_deploy_command(is_prod: bool) -> String {
          docker image prune -f"
     )
 }
+
+const ECOM_SERVICES: &[&str] = &[
+    "gateway", "commerce", "payments", "worker", "caddy", "postgres", "redis",
+];
+const PLATFORM_SERVICES: &[&str] = &[
+    "api",
+    "web",
+    "dashboard",
+    "iam",
+    "commerce",
+    "lighthaus",
+    "lighthaus-api",
+    "caddy",
+    "postgres",
+    "redis",
+];
 
 pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
     let config = read_config()?;
@@ -73,13 +97,22 @@ pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
                     match service {
                         Some(svc) => {
                             if !VALID.contains(&svc.as_str()) {
-                                anyhow::bail!("unknown service \"{svc}\". Valid services: {}", VALID.join(", "));
+                                anyhow::bail!(
+                                    "unknown service \"{svc}\". Valid services: {}",
+                                    VALID.join(", ")
+                                );
                             }
                             format!("docker logs sitehaus-commerce-{svc}-1 --tail 50 -f")
                         }
                         None => {
-                            let compose_file = if is_prod { "docker-compose.prod.yml" } else { "docker-compose.staging.yml" };
-                            format!("cd /srv/sitehaus-commerce && docker compose -f {compose_file} logs -f")
+                            let compose_file = if is_prod {
+                                "docker-compose.prod.yml"
+                            } else {
+                                "docker-compose.staging.yml"
+                            };
+                            format!(
+                                "cd /srv/sitehaus-commerce && docker compose -f {compose_file} logs -f"
+                            )
                         }
                     }
                 }
@@ -97,12 +130,19 @@ pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
                     match service {
                         Some(svc) => {
                             if !VALID.contains(&svc.as_str()) {
-                                anyhow::bail!("unknown service \"{svc}\". Valid services: {}", VALID.join(", "));
+                                anyhow::bail!(
+                                    "unknown service \"{svc}\". Valid services: {}",
+                                    VALID.join(", ")
+                                );
                             }
                             format!("docker logs sitehaus-{svc}-1 --tail 50 -f")
                         }
                         None => {
-                            let compose_file = if is_prod { "docker-compose.prod.yml" } else { "docker-compose.staging.yml" };
+                            let compose_file = if is_prod {
+                                "docker-compose.prod.yml"
+                            } else {
+                                "docker-compose.staging.yml"
+                            };
                             format!("cd /srv/sitehaus && docker compose -f {compose_file} logs -f")
                         }
                     }
@@ -127,11 +167,26 @@ pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
             // restart against prod would run staging's compose file (different
             // image tags, different topology) against the production containers.
             let (compose_file, repo) = match server.server_type {
-                ServerType::Ecom if is_prod => ("docker-compose.prod.yml", "/srv/sitehaus-commerce"),
+                ServerType::Ecom if is_prod => {
+                    ("docker-compose.prod.yml", "/srv/sitehaus-commerce")
+                }
                 ServerType::Ecom => ("docker-compose.staging.yml", "/srv/sitehaus-commerce"),
                 ServerType::Platform if is_prod => ("docker-compose.prod.yml", "/srv/sitehaus"),
                 ServerType::Platform => ("docker-compose.staging.yml", "/srv/sitehaus"),
             };
+
+            let valid: &[&str] = match server.server_type {
+                ServerType::Ecom => ECOM_SERVICES,
+                ServerType::Platform => PLATFORM_SERVICES,
+            };
+            for svc in services {
+                if !valid.contains(&svc.as_str()) {
+                    anyhow::bail!(
+                        "unknown service \"{svc}\". Valid services: {}",
+                        valid.join(", ")
+                    );
+                }
+            }
 
             let remote_cmd = if services.is_empty() {
                 format!("cd {repo} && docker compose -f {compose_file} restart")
@@ -156,6 +211,14 @@ pub fn run(cmd: &OpsCommand, server_override: Option<&str>) -> Result<()> {
                     to_restart.extend(matched.iter().map(|s| s.to_string()));
                 }
 
+                for n in &to_restart {
+                    if !n
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+                    {
+                        anyhow::bail!("refusing container with unexpected name \"{n}\"");
+                    }
+                }
                 format!("docker restart {}", to_restart.join(" "))
             };
 
@@ -219,8 +282,14 @@ mod tests {
     #[test]
     fn ecom_deploy_uses_the_environment_specific_compose_file() {
         let staging = ecom_deploy_command(false);
-        assert!(staging.contains("docker-compose.staging.yml"), "got: {staging}");
-        assert!(!staging.contains("docker-compose.prod.yml"), "got: {staging}");
+        assert!(
+            staging.contains("docker-compose.staging.yml"),
+            "got: {staging}"
+        );
+        assert!(
+            !staging.contains("docker-compose.prod.yml"),
+            "got: {staging}"
+        );
 
         let prod = ecom_deploy_command(true);
         assert!(prod.contains("docker-compose.prod.yml"), "got: {prod}");
@@ -233,8 +302,14 @@ mod tests {
         // even with is_prod: true — `sitehaus deploy --server sitehaus-prod`
         // would deploy staging's compose file onto production containers.
         let staging = platform_deploy_command(false);
-        assert!(staging.contains("docker-compose.staging.yml"), "got: {staging}");
-        assert!(!staging.contains("docker-compose.prod.yml"), "got: {staging}");
+        assert!(
+            staging.contains("docker-compose.staging.yml"),
+            "got: {staging}"
+        );
+        assert!(
+            !staging.contains("docker-compose.prod.yml"),
+            "got: {staging}"
+        );
 
         let prod = platform_deploy_command(true);
         assert!(prod.contains("docker-compose.prod.yml"), "got: {prod}");

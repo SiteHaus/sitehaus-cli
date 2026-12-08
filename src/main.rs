@@ -3,11 +3,14 @@ mod config;
 mod confirm;
 mod ssh;
 mod theme;
+mod validate;
 
 use anyhow::Result;
 use clap::builder::styling::{AnsiColor, Color, Effects, RgbColor, Style, Styles};
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
-use commands::{db::DbCommand, env::EnvCommand, ops::OpsCommand, server::ServerCommand, store::StoreCommand};
+use commands::{
+    db::DbCommand, env::EnvCommand, ops::OpsCommand, server::ServerCommand, store::StoreCommand,
+};
 use owo_colors::OwoColorize;
 
 #[derive(Parser)]
@@ -90,10 +93,10 @@ fn styles() -> Styles {
     let dimmed = Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightBlack)));
 
     Styles::styled()
-        .header(white_bold.clone())
+        .header(white_bold)
         .usage(white_bold)
         .literal(yellow) // command names & flags
-        .placeholder(dimmed.clone())
+        .placeholder(dimmed)
         .error(
             Style::new()
                 .fg_color(Some(Color::Ansi(AnsiColor::Red)))
